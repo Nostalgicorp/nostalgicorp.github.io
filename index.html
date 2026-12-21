@@ -7,9 +7,12 @@
   <meta name="description" content="Nostalgicorp is looking to partner with game studios, publishers and rights holders to remake beloved games, explore VR and tell new stories in familiar worlds.">
   <title>Nostalgicorp — Which game would you bring back?</title>
   <link rel="icon" href="assets/mark.svg">
-  <link rel="stylesheet" href="site.css">
-  <script src="site.js" defer></script>
-  <script src="journey.js" defer></script>
+  <link rel="preload" as="image" href="assets/portrait.webp" media="(max-aspect-ratio: 4/5)">
+  <link rel="preload" as="image" href="assets/dawn.webp" media="(aspect-ratio > 4/5)">
+  <link rel="stylesheet" href="site.css?v=flight1">
+  <script src="site.js?v=flight1" defer></script>
+  <script src="flight.js?v=flight1" defer></script>
+  <script src="journey.js?v=flight1" defer></script>
 </head>
 <body>
   <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -20,31 +23,41 @@
     <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
   </svg>
   <main>
-    <section class="hero" id="home" aria-labelledby="question">
+    <section class="journey" id="home" aria-label="The journey from 8-bit to modern games">
+    <div class="hero">
       <div class="skies">
         <img class="sky active" src="assets/orbit.webp" fetchpriority="high" alt="An astronaut in an orange scarf looks out over a violet ringed planet at sunrise." data-name="First Light" data-accent="#c3afff">
         <img class="sky" src="assets/tide.webp" fetchpriority="low" alt="A survey ship skims a turquoise sea beneath the ruins of a colossal orbital gate." data-name="Tidal Gate" data-accent="#8ce2ff">
         <img class="sky" src="assets/ember.webp" fetchpriority="low" alt="A traveler finds a sleeping mechanical giant among red trees at sunset." data-name="Emberfall" data-accent="#ffb389">
       </div>
       <div class="stars" aria-hidden="true"></div>
+      <canvas hidden id="scene" role="img" aria-label="An astronaut boards a ship, flies through an asteroid field and a wormhole, then lands and walks to a sunrise."></canvas>
       <header>
-        <a class="brand" href="#home"><img width="42" height="42" src="assets/mark.svg" alt="">Nostalgicorp</a>
-        <nav aria-label="Main">
-          <a href="#vision">Our vision</a>
-          <button class="open-art" aria-haspopup="dialog">Concept art</button>
-          <a class="pill outline" href="#partner">Partner with us <svg aria-hidden="true"><use href="#north"/></svg></a>
-        </nav>
-      </header>
-      <div class="intro">
-        <h1 id="question">Which game <br>would you<br><em>bring back?</em></h1>
-        <p>We’re looking to partner with studios and rights holders to remake beloved games for a new generation.</p>
-        <a class="pill primary" href="#journey">Travel through time <svg class="down" aria-hidden="true"><use href="#arrow"/></svg></a>
-      </div>
-      <div class="controls">
-        <button class="sound" aria-pressed="false" aria-label="Ambient sound">
+        <div class="identity">
+          <a class="brand" href="#home" aria-label="Nostalgicorp home"><img width="42" height="42" src="assets/mark.svg" alt=""><span>Nostalgicorp</span></a>
+          <button class="sound" aria-pressed="false" aria-label="Music">
           <span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
           <span class="sound-text">Sound off</span>
         </button>
+        </div>
+        <nav aria-label="Main">
+          <button class="skip">Skip<span> to modern</span> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 6 6 6-6 6m9-12 6 6-6 6"/></svg></button>
+          <a class="destination" href="#vision">Our vision</a>
+          <button class="destination open-art" aria-haspopup="dialog">Concept art</button>
+          <a class="pill outline" href="#partner">Partner with us <svg aria-hidden="true"><use href="#north"/></svg></a>
+        </nav>
+      </header>
+      <div class="title-screen">
+        <div class="wordmark">Nostalgicorp</div>
+        <button class="start" aria-label="Play the journey automatically or scroll to begin"><span>▶</span> Scroll to begin</button>
+      </div>
+      <div class="intro">
+        <h1 id="question">Which game <br>would you<br><em>bring back?</em></h1>
+        <p>We’re looking to partner with studios and rights holders to remake beloved games for a new generation.</p>
+        <a class="pill primary" href="#vision">Explore our vision <svg class="down" aria-hidden="true"><use href="#arrow"/></svg></a>
+      </div>
+      <div class="controls">
+        <button class="replay"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v6h6M3 10a9 9 0 1 1 1 7"/></svg> Replay</button>
         <div class="gallery-controls" role="group" aria-label="Concept art carousel">
           <button class="caption open-art" aria-label="View concept art in full" aria-haspopup="dialog">
             <svg aria-hidden="true"><use href="#full"/></svg>
@@ -55,23 +68,18 @@
           <button class="circle next" aria-label="Next world"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
         </div>
       </div>
-    </section>
-
-    <section class="journey" id="journey" aria-label="One explorer across four eras of games">
-      <div class="stage">
-        <canvas id="scene" role="img" aria-label="An orange-scarfed astronaut crosses a ridge under a ringed planet, evolving from a tiny sprite into a modern explorer."></canvas>
-        <div class="stage-top">
-          <span class="eyebrow"><svg aria-hidden="true"><use href="#spark"/></svg> First Light &nbsp; / &nbsp; Concept study</span>
-          <a href="#vision">Skip to vision <svg class="down" aria-hidden="true"><use href="#arrow"/></svg></a>
-        </div>
-        <h2>A few pixels.<br>A whole world.</h2>
+      <div class="hud">
+        <button class="playback" aria-label="Play journey"><span>▶</span> Play</button>
         <div class="timeline" role="group" aria-label="Choose an era">
+          <span class="route" aria-hidden="true"><svg viewBox="0 0 32 24"><path fill="#fff5dc" stroke="#24143d" stroke-width="1.5" d="M3 5h8L7 1h6l7 5 10 6-10 4-7 7H7l4-5H3l3-6Z"/><path fill="#ff773e" stroke="none" d="M0 10h6v4H0zm12-2h7v4h-7z"/></svg></span>
           <button aria-pressed="true">8-bit</button>
           <button aria-pressed="false">16-bit</button>
           <button aria-pressed="false">Early 3D</button>
+          <button aria-pressed="false">2000s</button>
           <button aria-pressed="false">Modern</button>
         </div>
       </div>
+    </div>
     </section>
     <section class="vision" id="vision" aria-labelledby="vision-title">
       <div class="vision-copy">
