@@ -210,8 +210,12 @@ header {align-self:start;z-index:2}
 .replay,.skip {min-height:44px}
 #scene {position:absolute;inset:0;width:100%;height:100%;z-index:-1}
 .title-screen,.hud,.skip {display:none}
-.journey.ready {height:calc(640svh + 100dvh)}
-.ready .hero {height:100dvh;min-height:0}
+.journey.ready {height:740svh}
+.ready .hero {height:100svh;min-height:0}
+.ready:not(.arrived) {background:#080519}
+.ready.arrived:has(.sky.active:not(:first-child)) #scene {visibility:hidden}
+.ready .stars {z-index:0}
+.ready .intro,.ready .controls {z-index:1}
 .ready .skies {transition:none}
 .ready:not(.arrived) :is(.destination,.controls,.intro,.stars) {visibility:hidden}
 .ready:not(.arrived) .skip {display:flex}
@@ -333,7 +337,7 @@ header {align-self:start;z-index:2}
   .skip span {display:none}
 }
 @media(prefers-reduced-motion:reduce) {
-  .journey.ready {height:100dvh}
+  .journey.ready {height:100svh}
   .playback {display:none}
 }
 

@@ -10,10 +10,10 @@
   const buttons=[...stage.querySelectorAll('.timeline button')];
   const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const stops=[0,.268,.445,.679,1];
-  const boundaries=[.153,.339,.625,.76];
+  const boundaries=[.153,.339,.625,.74];
   const clamp=x=>Math.max(0,Math.min(1,x));
   let chosen=0, last=-1, active=-1, pending=0, playing=false, started=0;
-  let distance=1;
+  let distance=1,clock=0,lastTime=0;
   const render=createFlight(canvas,refresh,stage.querySelector('.sky'));
 
   function update(progress) {
@@ -31,16 +31,14 @@
     title.hidden=progress>=.093;
     track.classList.toggle('departed',title.hidden);
     title.style.opacity=clamp(1-progress/.093);
-    title.style.transform='translateY('+(-progress*140)+'%)';
+    title.style.transform='translate3d(0,'+(-progress*140)+'%,0)';
     playback.hidden=progress<.07 && !playing;
-    const gain=clamp((progress-.963)/.009);
-    canvas.style.opacity=1-gain;
-    canvas.hidden=gain===1;
+    canvas.hidden=false;
     const i=Math.min(3,stops.filter(x=>x<=progress).length-1);
     const part=(progress-stops[i])/(stops[i+1]-stops[i]);
     stage.style.setProperty('--progress',25*(i+part)+'%');
-    render(progress);
-    if (progress===0 && !idleTimer) idleTimer=setTimeout(idleFrame,125);
+    render(progress,clock);
+    if (progress===0 || progress===1) startIdle();
   }
 
   // Use the document scroll position for playback as well as touch and keyboard.
@@ -52,24 +50,45 @@
       if (p===1) pause();
       else schedule();
     }
-    update(reduced.matches ? chosen : clamp(scrollY/distance));
+    const target=reduced.matches ? chosen : clamp(scrollY/distance);
+    const dt=Math.min(64,Math.max(1,time-lastTime));
+    lastTime=time;
+    // Ease over coarse touch deltas. Leave explicit jumps, anchors and playback exact.
+    const delta=target-last;
+    const follow=!playing && !reduced.matches && last>=0 && Math.abs(delta)<.26
+      && Math.abs(delta)*distance>.55;
+    const position=follow ? last+delta*(1-Math.exp(-dt/38)) : target;
+    update(position);
+    if(follow) schedule();
   }
-  // Only the title screen needs a gentle idle animation. Stop the timer
-  // once the visitor scrolls, leaves the page or requests reduced motion.
-  let idleTimer;
-  function idleFrame() {
-    if (last!==0 || playing || reduced.matches || document.hidden) {
+  // Keep cloth motion continuous when a swipe interrupts the idle pose.
+  let idleTimer,visible=true;
+  const onScreen=new IntersectionObserver(([entry])=>{
+    visible=entry.isIntersecting;
+    if (visible) startIdle();
+  });
+  onScreen.observe(canvas);
+  function startIdle() {
+    if (idleTimer || playing || reduced.matches || document.hidden || !visible) return;
+    const delay=last===0?125:66;
+    idleTimer=setTimeout(()=>{
       idleTimer=undefined;
-      return;
-    }
-    render(0,performance.now()/1000);
-    idleTimer=setTimeout(idleFrame,125);
+      if ((last!==0 && last!==1) || playing || reduced.matches || document.hidden || !visible) return;
+      if (last===0 || stage.querySelector('.sky').classList.contains('active')) {
+        clock+=delay/1000;
+        render(last,clock);
+      }
+      startIdle();
+    },delay);
   }
   function schedule() {
     if (!pending) pending=requestAnimationFrame(tick);
   }
   function refresh() {
-    last=-1;
+    if(last>=0) {
+      render(last,clock);
+      if (last===0 || last===1) startIdle();
+    }
     schedule();
   }
   function resize() {

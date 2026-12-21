@@ -38,18 +38,32 @@ function createFlight(canvas, repaint, destination) {
   function measure() {
     const style=getComputedStyle(destination);
     [heroX,heroY]=style.objectPosition.split(' ').map(v=>parseFloat(v)/100);
-    heroHeight=destination.clientHeight/canvas.clientHeight;
+    heroHeight=destination.clientHeight/canvas.parentElement.clientHeight;
   }
   // Follow the final artwork's responsive crop so the boots meet the ground
   // even when the mobile layout puts the copy underneath the scene.
   function landingCamera() {
-    const t=ease(.899,.955);
-    const height=h*mix(1,heroHeight,t);
-    const bh=Math.max(height,w*941/1672),bw=bh*1672/941;
-    const x=(w-bw)*mix(.74,heroX,t);
-    const y=(height-bh)*mix(.55,heroY,t);
-    const top=y-bh*.045*t;
-    return {x,y:top,bw,bh,foot:top+bh*.83,head:y+bh*.426,goal:x+bw*.744};
+    const walk=ease(.868,.974);
+    const pullback=ease(.907,.985);
+    const height=h*mix(1,heroHeight,pullback);
+    const bh=Math.max(height,w*941/1671),bw=bh*1671/941;
+    const x=(w-bw)*mix(.49,heroX,pullback);
+    const y=(height-bh)*mix(.55,heroY,pullback)-bh*.065*ease(.74,.802)*(1-pullback);
+    const pad=w*.33;
+    // Aim at the final crop, not the moving horizon. On a phone the ridge
+    // starts beyond the right edge and pans into view during the walk.
+    const finalWidth=Math.max(w,h*heroHeight*1671/941);
+    const goal=(w-finalWidth)*heroX+finalWidth*.744;
+    const position=mix(pad-.036*Math.min(w*.61,h*.82),goal,walk);
+    const terrain=(screenX)=>{
+      const u=(screenX-x)/bw;
+      return y+bh*(.888-.116*smoothStep(.37,.74,u));
+    };
+    return {x,y,bw,bh,ground:terrain(pad),foot:terrain(position),position,walk};
+  }
+  function smoothStep(a,b,t) {
+    const s=clamp((t-a)/(b-a));
+    return s*s*(3-2*s);
   }
   const range = (a,b) => clamp((p-a)/(b-a));
   function ease(a,b) {
@@ -108,12 +122,11 @@ function createFlight(canvas, repaint, destination) {
       backdrop('polygon',a*(1-ease(.38,.48)),.55,h*(.14+.68*ease(.355,.49)));
       glow(.54*w,h*.4,h*.78,'#56209378');
     }
-    if (p>.60 && p<.775) backdrop('stratosphere',ease(.60,.636),.55);
-    if (p>=.715 && art.ridge.naturalWidth) {
+    if (p>.60 && p<.74) backdrop('stratosphere',ease(.60,.636),.55);
+    if (p>=.74 && art.summit.naturalWidth) {
       const cam=landingCamera();
       const end=cam.y+cam.bh;
-      ctx.globalAlpha=ease(.715,.775);
-      ctx.drawImage(art.ridge,cam.x,cam.y,cam.bw,cam.bh);
+      ctx.drawImage(art.summit,cam.x,cam.y,cam.bw,cam.bh);
       const mist=ctx.createLinearGradient(0,end-.15*cam.bh,0,end);
       mist.addColorStop(0,'#0c091400');
       mist.addColorStop(1,'#0c0914');
@@ -161,86 +174,6 @@ function createFlight(canvas, repaint, destination) {
       box('#1c1039',x-1,floor-5,3,5);
       box('#ffc17a',x-1,floor-6,3,2);
       glow(x,floor-5,8+sin(idle*5)*3,'#ff633bb9');
-    }
-  }
-
-  // Project faceted suit parts orthographically, sorting faces from far to near.
-  // The model turns away from the viewer before settling into the final pose.
-  function lowPolySuit(phase, stride, turn, lift) {
-    const angle = turn * Math.PI / 2;
-    const c = Math.cos(angle), s = Math.sin(angle);
-    const faces = [];
-    const suit = ['#544364','#9586a0','#c9b7c1','#fff1d3','#fff9ed'];
-    const trim = ['#16132b','#241c37','#3e3453','#675878','#ab8f8b'];
-    const glass = ['#16142c','#281b43','#664973','#f5955b','#ffe29d'];
-    const orange = ['#a33516','#df4617','#ff6d16','#ff9632','#ffd373'];
-    const project = ([x,y,z]) => [x*c+z*s, y, z*c-x*s];
-    function face(points, palette) {
-      const vertices = points.map(project);
-      const [a,b,d] = vertices;
-      const u = b.map((v,i) => v-a[i]), v = d.map((v,i) => v-a[i]);
-      const nx = u[1]*v[2]-u[2]*v[1], ny = u[2]*v[0]-u[0]*v[2], nz = u[0]*v[1]-u[1]*v[0];
-      const brightness = (-.7*nx-.7*ny+.15*nz) * Math.sign(nz) / (Math.hypot(nx,ny,nz)||1);
-      const color = palette[Math.round(clamp(.44+brightness*.57)*4)];
-      faces.push({vertices, color, depth:vertices.reduce((sum,v)=>sum+v[2],0)/vertices.length});
-    }
-    function part(a,b,r1,r2,palette,segments=8) {
-      function section([x,y,z],r) {
-        return Array.from({length:segments},(_,i) => {
-          const t = (i+.5)*Math.PI*2/segments;
-          return [x+Math.cos(t)*r, y, z+Math.sin(t)*r];
-        });
-      }
-      const top = section(a,r1), base = section(b,r2);
-      for(let i=0; i<segments; i++) {
-        const n = (i+1)%segments;
-        face([top[i],top[n],base[n],base[i]],palette);
-      }
-    }
-    const at = (y,x=0,z=0) => [x,y-lift,z];
-    for (const sign of [-1,1]) {
-      const swing = sign*Math.cos(phase)*stride;
-      const raise = Math.max(0,sign*Math.sin(phase))*11*stride;
-      const knee = [swing*9+raise*.7,-23-raise*.5,sign*7];
-      const foot = [swing*17,-7-raise,sign*9];
-      part(at(-47,0,sign*6),knee,7,6,suit);
-      part(knee,[knee[0],knee[1]+4,knee[2]],6.4,6.5,trim);
-      part([knee[0],knee[1]+4,knee[2]],foot,6.7,5,suit);
-      part(foot,[foot[0]+2,-raise,foot[2]],6,7,trim);
-      const elbow = at(-51,-swing*11,sign*16);
-      const wrist = at(-39-Math.abs(swing)*5,-swing*12+4*stride,sign*16);
-      part(at(-70,0,sign*12),elbow,6,4.6,suit);
-      part(elbow,wrist,5,4,suit);
-      part(wrist,[wrist[0]+1,wrist[1]+6,wrist[2]],4.4,4,trim);
-    }
-    part(at(-75),at(-66),8,15,suit);
-    part(at(-66),at(-46),15,11,suit);
-    part(at(-46),at(-40),12,12,trim);
-    part(at(-70,-10),at(-65,-11),5,9,trim);
-    part(at(-65,-11),at(-46,-11),9,9,suit);
-    part(at(-60,-11),at(-57,-11),9.3,9.3,trim);
-    part(at(-47,-11),at(-44,-10),9,6,trim);
-    part(at(-79),at(-71),10,13,orange);
-    part(at(-100),at(-96),3,9,suit,12);
-    part(at(-96),at(-90),9,11,suit,12);
-    part(at(-90),at(-83),11,10,suit,12);
-    part(at(-83),at(-78),10,7,trim,12);
-    part(at(-95,6),at(-89,6),5,7,glass);
-    part(at(-89,6),at(-82,6),7,5,glass);
-    faces.sort((a,b)=>a.depth-b.depth);
-    for (const {vertices,color} of faces) {
-      polygon(color,...vertices.flatMap(([x,y])=>[x,y]));
-      ctx.lineWidth = .28;
-      ctx.strokeStyle = color;
-      ctx.stroke();
-    }
-    // The scarf trails the shoulders with a travelling wave through the cloth.
-    const length = 48 * Math.cos(turn*Math.PI);
-    for (let j=0;j<18;j++) {
-      const hem = t => [(-7-length*t)*Math.cos(turn*Math.PI*.12),-76-lift+t*(Math.sin(phase*.46-t*6)*4-6)];
-      const [x,y]=hem(j/18), [a,b]=hem((j+1)/18);
-      polygon('#f85316',x,y,a,b,a,b+6-j/6,x,y+6-j/6);
-      polygon('#ff9e30',x,y,a,b,a,b+1.5,x,y+1.5);
     }
   }
 
@@ -475,7 +408,7 @@ function createFlight(canvas, repaint, destination) {
       const rise=4*jump*(1-jump)*Math.min(h*.154,w*.26);
       const feet=floor-rise-climb*span*.155;
       const phase=walk*9*pi+climb*4*pi;
-      const stride=clamp(walk*20)*(1-ease(.145,.155));
+      const stride=ease(0,.016)*(1-ease(.145,.155));
       ctx.save();
       ctx.globalAlpha=1-ease(.14,.155);
       const scale=mix(1,.69,ease(.072,.132));
@@ -579,10 +512,163 @@ function createFlight(canvas, repaint, destination) {
     ctx.restore();
   }
 
+  // A solid cloud bank passes between the camera and the ship. Both shots
+  // meet inside its opaque core, so the old and new ships never overlap.
+  const clouds=[];
+  function cloudBank(layer) {
+    const bank=document.createElement('canvas');
+    bank.width=640;
+    bank.height=512;
+    const c=bank.getContext('2d');
+    c.fillStyle=layer?'#efb89c':'#f9cec1';
+    c.fillRect(0,124,640,264);
+    for (let i=0;i<220;i++) {
+      const n=i+layer*2317;
+      const x=noise(n)*766-63;
+      const k=i%2;
+      const y=(k?340:165)+sin(x*.019+layer)*16+55*(noise(n+27)-.5);
+      const r=36+noise(n+134)*79;
+      const cloud=c.createRadialGradient(x,y,0,x,y,r);
+      const shade=noise(n+97);
+      cloud.addColorStop(0,k?'#ffe0bf':'#fff3ca');
+      cloud.addColorStop(.53,shade>.55?'#ffd2aa':'#ffc197');
+      cloud.addColorStop(.79,k?'#a07398c9':'#fff2d09f');
+      cloud.addColorStop(1,'#f6ad9900');
+      c.fillStyle=cloud;
+      c.fillRect(x-r,y-r,2*r,2*r);
+    }
+    const fill=c.createLinearGradient(0,0,0,512);
+    fill.addColorStop(0,'#ebc0ff00');
+    fill.addColorStop(.27,'#ffeedba3');
+    fill.addColorStop(.5,'#ffe3bd');
+    fill.addColorStop(.76,'#99639086');
+    fill.addColorStop(1,'#64337800');
+    c.globalCompositeOperation='source-atop';
+    c.fillStyle=fill;
+    c.fillRect(0,0,640,512);
+    if (art.vapor.naturalWidth) {
+      c.globalCompositeOperation='source-in';
+      c.drawImage(art.vapor,0,0,bank.width,bank.height);
+    }
+    return bank;
+  }
+  function throughClouds() {
+    const t=range(.712,.768);
+    for(let i=0;i<2;i++) {
+      clouds[i]??=cloudBank(i);
+      const height=h*(1.86+i*.35);
+      const width=Math.max(w*1.15,height*1.45);
+      const center=h*(.5+(1+i*.25)*3.56*(.5-t));
+      const left=(w-width)*(.41+.18*t);
+      ctx.globalAlpha=i===0?1:.36;
+      ctx.drawImage(clouds[i],left,center-height*.5,width,height);
+      ctx.globalAlpha=1;
+    }
+  }
+  function lander(x,y,size,gear,door,thrust) {
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.rotate(-.09*(1-ease(.751,.812)));
+    ctx.scale(size/100,size/100);
+    for (const side of [-1,1]) {
+      const mount=side*21,base=mount+side*5*gear;
+      const low=6+gear*12;
+      const steel=ctx.createLinearGradient(mount-2,0,mount+2,0);
+      steel.addColorStop(0,'#191424');
+      steel.addColorStop(.42,'#e7c1a8');
+      steel.addColorStop(1,'#2d192e');
+      if (gear>0) {
+        polygon(steel,mount-1.7,4,mount+1.7,4,base+1,low,base-1,low);
+        polygon('#492f44',mount-side*7,5,mount-side*4,5,base,low-1,base-1,low-1);
+        ctx.fillStyle='#21192e';
+        ctx.fillRect(base-4,low,8,1.2);
+        ctx.fillStyle='#ae876d';
+        ctx.fillRect(base-4,low,8,.36);
+      }
+      if (thrust>0) {
+        const a=side*13;
+        ctx.save();
+        ctx.globalCompositeOperation='lighter';
+        const flame=ctx.createLinearGradient(0,6,0,6+32*thrust);
+        flame.addColorStop(0,'#ffc684');
+        flame.addColorStop(.3,'#ff82389c');
+        flame.addColorStop(1,'#ed5c1e00');
+        polygon(flame,a-1.8,6,a+1.8,6,a+6,6+32*thrust,a-6,6+32*thrust);
+        glow(a,7,thrust*9,'#ffe597');
+        ctx.restore();
+      }
+    }
+    ctx.drawImage(art.lander,-50,-21,100,100/3);
+    if(thrust>0)glow(-48,0,15*thrust,'#ffa456dc');
+    if(door>0) {
+      // Two rails telescope down from the sill as the hatch retracts.
+      const opening=door*9.1,step=door*15;
+      ctx.fillStyle='#1b1121';
+      ctx.beginPath();
+      ctx.roundRect(-6.8,4.1-opening,6.3,opening,.7);
+      ctx.fill();
+      ctx.fillStyle='#ffbf78';
+      ctx.fillRect(-6.6,4.2-opening,5.9,.42);
+      for(const rail of [-6.8,-.9]) {
+        ctx.fillStyle='#372845';
+        ctx.fillRect(rail,4,.6,step);
+        ctx.fillStyle='#f6c99c';
+        ctx.fillRect(rail,4,.25,step);
+      }
+      for(let k=0;k<6;k++) {
+        ctx.fillStyle='#918390';
+        ctx.fillRect(-6.8,4+step*k/6,6.2,.51);
+      }
+      glow(-3,4-opening,5*door,'#fd9b555f');
+    }
+    ctx.restore();
+  }
+  function touchdown() {
+    const cam=landingCamera();
+    const landing=ease(.735,.818);
+    const width=Math.min(w*.61,h*.82);
+    const size=mix(unit*.47,width,landing);
+    const hatch=ease(.816,.839);
+    const gear=ease(.758,.80);
+    const thrust=.92*(1-ease(.803,.824));
+    const x=mix(w*.5,w*.33,landing)-cam.walk*w*.69;
+    const y=mix(h*.56,cam.ground-width*.192,landing);
+    ctx.save();
+    ctx.fillStyle='rgba(16,8,22,'+landing*.7+')';
+    ctx.beginPath();
+    ctx.ellipse(x,cam.ground,width*.45,width*.034,0,0,2*pi);
+    ctx.fill();
+    dust(x,cam.ground,width,ease(.784,.811)*(1-ease(.819,.863)));
+    if (art.lander.naturalWidth) lander(x,y,size,gear,hatch,thrust);
+    else ship(x,y-size*.048,size,0,0,thrust,gear,hatch);
+    ctx.restore();
+
+    if(p<=.828)return;
+    const exit=ease(.828,.872);
+    const turn=ease(.924,.962);
+    const phase=exit*3*pi+cam.walk*(w>h?12:8)*pi;
+    const stride=(1-turn)*Math.min(1,exit*3);
+    const height=mix(width*.146,Math.max(h*heroHeight,w*941/1671)*.349,cam.walk);
+    const foot=mix(cam.ground-(1-exit)*width*.15,cam.foot,cam.walk);
+    const position=cam.position;
+    if(exit===1) {
+      ctx.fillStyle='#160f26ac';
+      ctx.beginPath();
+      ctx.ellipse(position,foot,height*.19,height*.024,0,0,2*pi);
+      ctx.fill();
+    }
+    ctx.save();
+    ctx.translate(position,foot);
+    ctx.scale(height/200,height/200);
+    ctx.globalAlpha=ease(.828,.838);
+    drawExplorer(ctx,phase,stride,turn,phase*.48+idle*2.8);
+    ctx.restore();
+  }
+
   function cruise() {
     if(p<.55)rocks();
     warp();
-    const turn=ease(.31,.415), out=ease(.698,.788);
+    const turn=ease(.31,.415), out=ease(.693,.741);
     const yaw=(turn-out)*pi/2;
     const dodge=range(.38,.537), bank=sin(dodge*pi*3)*sin(pi*dodge);
     const tunnel=range(.526,.637);
@@ -590,7 +676,6 @@ function createFlight(canvas, repaint, destination) {
     const glide=sin(clouds*pi*2);
     const x=w*(mix(.41,.5,turn)+.17*bank+.085*sin(tunnel*pi*2)+.1*glide);
     const y=h*(mix(.45,.59,turn)+.06*sin(dodge*4*pi)-.07*sin(tunnel*pi)+.06*sin(clouds*pi));
-    const landing=ease(.72,.82);
     const length=mix(Math.min(w*.39,h*.51),unit*.46,turn);
     const span=length*(1-.52*sin(tunnel*pi));
     const angle=-.39*(1-turn)+bank*.56+.6*sin(4*pi*tunnel)+glide*.34;
@@ -612,47 +697,9 @@ function createFlight(canvas, repaint, destination) {
       }
       ctx.restore();
     }
-    const width=Math.min(w*.48,h*.56);
-    const cam=landingCamera();
-    const pad=w*.275, ground=cam.foot;
-    const xx=mix(x,pad,landing), yy=mix(y,ground-width*.24,landing);
-    const size=mix(span,width,landing);
-    const hatch=ease(.822,.847);
-    const gear=ease(.75,.8);
-    const walking=ease(.876,.953);
-    const camera=walking*w*.575;
-    ctx.save();
-    ctx.translate(-camera,0);
-    if (p>.75) {
-      ctx.fillStyle='rgba(16,8,22,'+landing*.7+')';
-      ctx.beginPath();
-      ctx.ellipse(xx,ground,width*.5,width*.045,0,0,2*pi);
-      ctx.fill();
-      dust(xx,ground,width,ease(.783,.813)*(1-ease(.82,.858)));
-    }
-    ship(xx,yy,size,yaw,angle,power*(1-ease(.8,.825)),gear,hatch);
-    ctx.restore();
-    if(p>.83) {
-      const exit=ease(.834,.878);
-      const turnBack=ease(.917,.95);
-      const phase=exit*3*pi+walking*11*pi;
-      const stride=clamp((1-turnBack)*exit*4);
-      const height=mix(width*.27,ground-cam.head,walking);
-      const foot=ground-(1-exit)*.155*width;
-      const position=mix(pad-.05*width,cam.goal,walking);
-      if (exit===1) {
-        ctx.fillStyle='#170f24bb';
-        ctx.beginPath();
-        ctx.ellipse(position,foot,height*.21,height*.027,0,0,2*pi);
-        ctx.fill();
-      }
-      ctx.save();
-      ctx.translate(position,foot);
-      ctx.scale(height/100,height/100);
-      ctx.globalAlpha=ease(.83,.846);
-      lowPolySuit(phase,stride,turnBack,Math.abs(sin(phase))*2.8*stride);
-      ctx.restore();
-    }
+    if(p<.74) ship(x,y,span,yaw,angle,power,0,0);
+    else touchdown();
+    if (p>.712 && p<.768) throughClouds();
     const burst=ease(.603,.625)*(1-ease(.625,.655));
     if(burst) {
       ctx.globalAlpha=burst*.85;
@@ -664,10 +711,9 @@ function createFlight(canvas, repaint, destination) {
   function render(distance,time=0) {
     idle=time;
     p=distance;
-    if (p>=.982) return;
     const ratio=canvas.width/canvas.height;
     request(ratio<=.8?'portrait':'dawn');
-    for (const name of ['sixteen','polygon','stratosphere','ridge']) request(name);
+    for (const name of ['sixteen','polygon','stratosphere','summit','lander','vapor']) request(name);
     const retro=p<.339;
     if (retro) {
       const height=Math.round(Math.max(p<.153?302:502,(p<.153?236:282)/ratio));
@@ -681,9 +727,25 @@ function createFlight(canvas, repaint, destination) {
     w=ctx.canvas.width;
     h=ctx.canvas.height;
     unit=Math.min(w,h);
+    if(p>=.74 && art.summit.complete && !art.summit.naturalWidth && destination.naturalWidth) {
+      const cam=landingCamera();
+      box('#0c0914',0,0,w,h);
+      screen.drawImage(destination,cam.x,cam.y,cam.bw,cam.bh);
+      return;
+    }
     sky();
     if (p<.31) launch();
     else cruise();
+    if (p>.91 && w>h) {
+      const shadow=ctx.createLinearGradient(0,0,w*.59,0);
+      shadow.addColorStop(0,'#0c081782');
+      shadow.addColorStop(.7,'#0c081763');
+      shadow.addColorStop(1,'#0c081700');
+      ctx.globalAlpha=ease(.91,.976);
+      ctx.fillStyle=shadow;
+      ctx.fillRect(0,0,w,h);
+      ctx.globalAlpha=1;
+    }
     const shade=ctx.createLinearGradient(0,0,0,h);
     shade.addColorStop(0,'#090420a1');
     shade.addColorStop(.19,'#08031600');
