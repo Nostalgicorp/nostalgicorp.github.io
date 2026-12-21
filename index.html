@@ -3,49 +3,135 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="The official home of Nostalgicorp.">
-  <title>Nostalgicorp</title>
-  <style>
-    :root {
-      color-scheme: dark;
-      background: #191612;
-      color: #faebcd;
-      font-family: Georgia, serif;
-    }
-
-    body {
-      display: grid;
-      place-items: center;
-      min-block-size: 100svh;
-      margin: 0;
-    }
-
-    main {
-      box-sizing: border-box;
-      inline-size: min(100%, 64rem);
-      padding: 2rem 1.5rem;
-      text-align: center;
-    }
-
-    h1 {
-      margin: 0;
-      font-size: clamp(2.25rem, 10vw, 7rem);
-      font-weight: 400;
-      letter-spacing: -0.045em;
-      line-height: 1.05;
-    }
-
-    p {
-      margin: 1.25rem 0 0;
-      color: #e3ad76;
-      font-size: 1.125rem;
-    }
-  </style>
+  <meta name="theme-color" content="#100c18">
+  <meta name="description" content="Nostalgicorp is looking to partner with game studios, publishers and rights holders to remake beloved games, explore VR and tell new stories in familiar worlds.">
+  <title>Nostalgicorp — Which game would you bring back?</title>
+  <link rel="icon" href="assets/mark.svg">
+  <link rel="stylesheet" href="site.css">
+  <script src="site.js" defer></script>
+  <script src="journey.js" defer></script>
 </head>
 <body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="north" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+    <symbol id="full" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
+    <symbol id="spark" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 0C13 9 15 11 24 12 15 13 13 15 12 24 11 15 9 13 0 12 9 11 11 9 12 0Z"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></symbol>
+  </svg>
   <main>
-    <h1>Nostalgicorp</h1>
-    <p>Coming soon.</p>
+    <section class="hero" id="home" aria-labelledby="question">
+      <div class="skies">
+        <img class="sky active" src="assets/orbit.webp" fetchpriority="high" alt="An astronaut in an orange scarf looks out over a violet ringed planet at sunrise." data-name="First Light" data-accent="#c3afff">
+        <img class="sky" src="assets/tide.webp" fetchpriority="low" alt="A survey ship skims a turquoise sea beneath the ruins of a colossal orbital gate." data-name="Tidal Gate" data-accent="#8ce2ff">
+        <img class="sky" src="assets/ember.webp" fetchpriority="low" alt="A traveler finds a sleeping mechanical giant among red trees at sunset." data-name="Emberfall" data-accent="#ffb389">
+      </div>
+      <div class="stars" aria-hidden="true"></div>
+      <header>
+        <a class="brand" href="#home"><img width="42" height="42" src="assets/mark.svg" alt="">Nostalgicorp</a>
+        <nav aria-label="Main">
+          <a href="#vision">Our vision</a>
+          <button class="open-art" aria-haspopup="dialog">Concept art</button>
+          <a class="pill outline" href="#partner">Partner with us <svg aria-hidden="true"><use href="#north"/></svg></a>
+        </nav>
+      </header>
+      <div class="intro">
+        <h1 id="question">Which game <br>would you<br><em>bring back?</em></h1>
+        <p>We’re looking to partner with studios and rights holders to remake beloved games for a new generation.</p>
+        <a class="pill primary" href="#journey">Travel through time <svg class="down" aria-hidden="true"><use href="#arrow"/></svg></a>
+      </div>
+      <div class="controls">
+        <button class="sound" aria-pressed="false" aria-label="Ambient sound">
+          <span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+          <span class="sound-text">Sound off</span>
+        </button>
+        <div class="gallery-controls" role="group" aria-label="Concept art carousel">
+          <button class="caption open-art" aria-label="View concept art in full" aria-haspopup="dialog">
+            <svg aria-hidden="true"><use href="#full"/></svg>
+            <span class="caption-text"><span class="eyebrow">Concept art <span class="count">01 / 03</span></span>
+              <strong class="name" aria-live="polite">First Light</strong></span>
+          </button>
+          <button class="circle prev" aria-label="Previous world"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+          <button class="circle next" aria-label="Next world"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+        </div>
+      </div>
+    </section>
+
+    <section class="journey" id="journey" aria-label="One explorer across four eras of games">
+      <div class="stage">
+        <canvas id="scene" role="img" aria-label="An orange-scarfed astronaut crosses a ridge under a ringed planet, evolving from a tiny sprite into a modern explorer."></canvas>
+        <div class="stage-top">
+          <span class="eyebrow"><svg aria-hidden="true"><use href="#spark"/></svg> First Light &nbsp; / &nbsp; Concept study</span>
+          <a href="#vision">Skip to vision <svg class="down" aria-hidden="true"><use href="#arrow"/></svg></a>
+        </div>
+        <h2>A few pixels.<br>A whole world.</h2>
+        <div class="timeline" role="group" aria-label="Choose an era">
+          <button aria-pressed="true">8-bit</button>
+          <button aria-pressed="false">16-bit</button>
+          <button aria-pressed="false">Early 3D</button>
+          <button aria-pressed="false">Modern</button>
+        </div>
+      </div>
+    </section>
+    <section class="vision" id="vision" aria-labelledby="vision-title">
+      <div class="vision-copy">
+        <div class="eyebrow"><svg aria-hidden="true"><use href="#spark"/></svg> Our vision</div>
+        <h2 id="vision-title">What stays.<br><em>What changes.</em></h2>
+        <details name="ideas" open>
+          <summary>Keep the feel</summary>
+          <p>Think of a jump you could still time with your eyes closed. That’s where we’d start. We want to rebuild the world around those small, familiar moments and keep the timing in your hands.</p>
+        </details>
+        <details name="ideas">
+          <summary>Step inside with VR</summary>
+          <p>Imagine leaning over the rail of a ship you once steered from a distance. For games that suit VR, we’d explore how scale, touch and comfortable movement can change a scene you know by heart.</p>
+        </details>
+        <details name="ideas">
+          <summary>Tell a new story</summary>
+          <p>What was beyond the city gates you could never open? With the original creators and rights holders, we’d look for a place where a new story or mechanic feels at home.</p>
+        </details>
+      </div>
+      <figure>
+        <div class="comparison">
+          <img alt="Modern concept artwork" class="modern" src="assets/orbit.webp">
+          <canvas aria-hidden="true" width="160" height="90"></canvas>
+          <span class="handle"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5m8-10 5 5-5 5"/></svg></span>
+          <input type="range" min="0" max="100" value="48" aria-label="Compare pixel art with modern concept art">
+        </div>
+        <figcaption><span>Pixel art</span><span>Concept study</span><span>Modern</span></figcaption>
+      </figure>
+    </section>
+
+    <section id="partner" class="partner" aria-labelledby="partner-title">
+      <div class="eyebrow"><svg aria-hidden="true"><use href="#spark"/></svg> Partnerships</div>
+      <h2 id="partner-title">Have a game <em>in mind?</em></h2>
+      <p>We’d love to hear from studios, publishers and rights holders. Tell us which game you’re thinking of and the one thing about it you’d never change.</p>
+      <form action="mailto:studio@nostalgicorp.com">
+        <label for="game">Game title <span>(optional)</span></label>
+        <div class="compose">
+          <input id="game" type="text" maxlength="100" placeholder="Which game would you bring back?" autocomplete="off">
+          <button class="pill primary" type="submit">Email the studio <svg aria-hidden="true"><use href="#north"/></svg></button>
+        </div>
+      </form>
+      <div class="address">
+        <a href="mailto:studio@nostalgicorp.com">studio@nostalgicorp.com</a>
+        <button class="copy" aria-label="Copy email address" title="Copy email address"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M15 5V4a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h1"/></svg></button>
+        <span role="status"></span>
+      </div>
+    </section>
   </main>
+  <footer>
+    <a class="brand" href="#home"><img width="32" height="32" src="assets/mark.svg" alt="">Nostalgicorp</a>
+    <a href="#home">Back to top <svg class="up" aria-hidden="true"><use href="#arrow"/></svg></a>
+  </footer>
+
+  <dialog id="gallery" aria-label="Concept art viewer">
+    <img class="large-art" alt="">
+    <button class="circle dismiss" aria-label="Close gallery" autofocus><svg aria-hidden="true"><use href="#close"/></svg></button>
+    <div class="viewer-controls">
+      <button class="circle prev" aria-label="Previous artwork"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+      <div><span class="eyebrow">Concept art <span class="count">01 / 03</span></span><strong class="name" aria-live="polite">First Light</strong></div>
+      <button class="circle next" aria-label="Next artwork"><svg aria-hidden="true"><use href="#arrow"/></svg></button>
+    </div>
+  </dialog>
 </body>
 </html>
